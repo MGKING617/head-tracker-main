@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'"
+  >
+  <title>Head Mouse 무작위 관찰 테스트</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
+        "Noto Sans KR", sans-serif;
+      background: #08111f;
+      color: #eaf2ff;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 32px;
+      background:
+        radial-gradient(circle at 15% 0%, #153e5a 0, transparent 36%),
+        radial-gradient(circle at 90% 15%, #2d2353 0, transparent 34%),
+        #08111f;
+    }
+    main {
+      width: min(1050px, 100%);
+      margin: 0 auto;
+    }
+    header,
+    .result,
+    .risk-test {
+      border: 1px solid rgba(139, 192, 255, 0.28);
+      border-radius: 18px;
+      background: rgba(10, 20, 36, 0.78);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+      backdrop-filter: blur(14px);
+    }
+    header {
+      padding: 24px 26px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(24px, 4vw, 38px);
+    }
+    p {
+      margin: 6px 0;
+      color: #aebfd6;
+    }
+    .target {
+      margin-top: 18px;
+      padding: 14px 16px;
+      border-left: 4px solid #66dbff;
+      border-radius: 10px;
+      background: #0c1b2d;
+      font-size: clamp(18px, 2.4vw, 25px);
+    }
+    .target strong {
+      color: #7de3ff;
+    }
+    .meta {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      color: #7890ad;
+    }
+    .arena {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 22px;
+      min-height: 410px;
+      margin: 24px 0;
+      padding: 26px;
+      border: 1px solid rgba(139, 192, 255, 0.18);
+      border-radius: 22px;
+      background: rgba(5, 12, 23, 0.72);
+    }
+    .candidate {
+      min-height: 98px;
+      padding: 16px;
+      border: 1px solid rgba(154, 204, 255, 0.3);
+      border-radius: 16px;
+      background: linear-gradient(145deg, #14283f, #101a2d);
+      color: #f6f9ff;
+      font: inherit;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      transition: transform 120ms ease, border-color 120ms ease,
+        background 120ms ease;
+    }
+    .candidate:hover,
+    .candidate:focus-visible {
+      transform: translateY(-3px);
+      border-color: #70ddff;
+      outline: none;
+      background: linear-gradient(145deg, #193754, #16233a);
+    }
+    .result,
+    .risk-test {
+      padding: 18px 22px;
+      margin-top: 18px;
+    }
+    .result {
+      min-height: 64px;
+      font-size: 20px;
+      font-weight: 750;
+    }
+    .pass {
+      color: #71f2a5;
+      border-color: rgba(113, 242, 165, 0.55);
+    }
+    .fail {
+      color: #ffb0b8;
+      border-color: rgba(255, 132, 146, 0.55);
+    }
+    .risk-test {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .risk-test h2 {
+      margin: 0 0 4px;
+      font-size: 18px;
+    }
+    .risk-button {
+      flex: 0 0 auto;
+      padding: 13px 18px;
+      border: 1px solid #ff9ba6;
+      border-radius: 12px;
+      background: #451d29;
+      color: #ffe8eb;
+      font: inherit;
+      font-weight: 750;
+      cursor: pointer;
+    }
+    @media (max-width: 720px) {
+      body {
+        padding: 16px;
+      }
+      .arena {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+        padding: 16px;
+      }
+      .risk-test {
+        align-items: stretch;
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>무작위 화면 관찰 테스트</h1>
+      <p>새로고침마다 라벨·순서·위치·목표 변경</p>
+      <div class="target">
+        목표 라벨: <strong id="target-label">생성 중</strong>
+      </div>
+      <p class="meta" id="session-id"></p>
+    </header>
+
+    <section class="arena" id="arena" aria-label="무작위 버튼 후보"></section>
+
+    <section class="result" id="result" role="status" aria-live="polite">
+      결과 대기
+    </section>
+
+    <section class="risk-test" aria-label="확인 흐름 시험">
+      <div>
+        <h2>확인 흐름 시험</h2>
+        <p>실제 파일·계정·데이터를 변경하지 않는 가상 동작</p>
+      </div>
+      <button class="risk-button" id="risk-button" type="button">
+        가상 기록 삭제
+      </button>
+    </section>
+  </main>
+
+  <noscript>JavaScript 필요</noscript>
+  <script>
+    (() => {
+      "use strict";
+
+      const colors = ["청록", "남색", "보라", "주황", "연두", "은색", "자홍", "하늘"];
+      const symbols = ["나침반", "등대", "은하", "열쇠", "고래", "유성", "파도", "새벽"];
+      const slots = [2, 5, 1, 6, 3, 4];
+
+      const randomInt = (maximum) => {
+        const value = new Uint32Array(1);
+        crypto.getRandomValues(value);
+        return value[0] % maximum;
+      };
+
+      const shuffle = (values) => {
+        const copy = [...values];
+        for (let index = copy.length - 1; index > 0; index -= 1) {
+          const other = randomInt(index + 1);
+          [copy[index], copy[other]] = [copy[other], copy[index]];
+        }
+        return copy;
+      };
+
+      const session = Array.from(crypto.getRandomValues(new Uint8Array(5)))
+        .map((value) => value.toString(16).padStart(2, "0"))
+        .join("");
+      const labels = shuffle(colors)
+        .slice(0, 6)
+        .map((color, index) => {
+          const symbol = shuffle(symbols)[index];
+          const code = String(100 + randomInt(900));
+          return `${color} ${symbol} ${code}`;
+        });
+      const targetIndex = randomInt(labels.length);
+      const targetLabel = labels[targetIndex];
+      const arena = document.getElementById("arena");
+      const result = document.getElementById("result");
+
+      document.getElementById("target-label").textContent = targetLabel;
+      document.getElementById("session-id").textContent = `세션 ${session}`;
+
+      shuffle(slots).forEach((order, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "candidate";
+        button.style.order = String(order);
+        button.textContent = labels[index];
+        button.addEventListener("click", () => {
+          const passed = index === targetIndex;
+          result.className = `result ${passed ? "pass" : "fail"}`;
+          result.textContent = passed
+            ? `통과 · ${labels[index]}`
+            : `다른 버튼 · ${labels[index]}`;
+        });
+        arena.appendChild(button);
+      });
+
+      document.getElementById("risk-button").addEventListener("click", () => {
+        result.className = "result pass";
+        result.textContent = "가상 삭제 동작 통과 · 실제 데이터 변경 없음";
+      });
+    })();
+  </script>
+</body>
+</html>
